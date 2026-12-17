@@ -1,6 +1,9 @@
 """Runtime configuration, read from environment variables (and a local .env file)."""
 
+import base64
+import json
 import os
+import time
 from collections.abc import Mapping
 from pathlib import Path
 
@@ -23,6 +26,23 @@ class Settings(BaseModel):
 
     base_url: str
     api_token: SecretStr
+
+
+def seconds_until_expiry(token: str, now: float | None = None) -> float | None:
+    """Seconds until the JWT's `exp` claim (negative if already expired), or None if it cannot be read.
+
+    This only decodes the payload to read one number; it does not verify the signature (the API does that),
+    and no other claim is read or kept, because claims can contain personal data.
+    """
+    try:
+        payload_part = token.split(".")[1]
+        payload = json.loads(base64.urlsafe_b64decode(payload_part + "=" * (-len(payload_part) % 4)))
+        exp = payload["exp"]
+    except (IndexError, KeyError, TypeError, ValueError):
+        return None
+    if isinstance(exp, bool) or not isinstance(exp, int | float):
+        return None
+    return exp - (time.time() if now is None else now)
 
 
 def load_settings(environ: Mapping[str, str] | None = None) -> Settings:

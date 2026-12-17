@@ -71,6 +71,14 @@ Sign in to PropertyMaster as a **low-privilege demo user** and copy the `accessT
 > (`Jwt:AccessTokenMinutes` in the API's configuration). When it expires every tool answers
 > `Token expired or invalid, issue a new one`; put a fresh token in `.env` and restart the MCP client. This server
 > does not log in or refresh tokens by itself.
+>
+> At startup the server reads the token's `exp` claim (it only decodes it, and reads no other claim) and writes
+> either `The API token expires in about N minute(s)` or `The API token has EXPIRED` to its log. If the token has
+> already expired, the server also tells the AI model, so the assistant can say "the token expired" instead of
+> reporting a vague failure. In Claude Desktop the log is under `%APPDATA%\Claude\logs\`.
+>
+> For use beyond a short demo, the fix belongs in the API, not here: for example a longer `Jwt:AccessTokenMinutes`
+> (1 to 1440) on a non-production deployment, or a dedicated long-lived read-only token. Both are backend changes.
 
 ## Connect to Claude Desktop
 
