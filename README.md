@@ -64,21 +64,34 @@ environment variables win over `.env`. `.env` is git-ignored.
 
 ### Getting a token
 
-Sign in to PropertyMaster as a **low-privilege demo user** and copy the `accessToken` (a JWT) from the login response
-(`POST /api/v1/account/login`).
+Use a **read-only API token** for a **low-privilege demo user**. It can only make `GET` requests, expires on its own
+(30 days by default, 90 at most) and can be revoked at any time. Create one with two calls (use
+any HTTP client, and replace the placeholders):
 
-> **Tokens are short-lived.** PropertyMaster's default access-token lifetime is **15 minutes**
-> (`Jwt:AccessTokenMinutes` in the API's configuration). When it expires every tool answers
-> `Token expired or invalid, issue a new one`; put a fresh token in `.env` and restart the MCP client. This server
-> does not log in or refresh tokens by itself.
->
-> At startup the server reads the token's `exp` claim (it only decodes it, and reads no other claim) and writes
-> either `The API token expires in about N minute(s)` or `The API token has EXPIRED` to its log. If the token has
-> already expired, the server also tells the AI model, so the assistant can say "the token expired" instead of
-> reporting a vague failure. In Claude Desktop the log is under `%APPDATA%\Claude\logs\`.
->
-> For use beyond a short demo, the fix belongs in the API, not here: for example a longer `Jwt:AccessTokenMinutes`
-> (1 to 1440) on a non-production deployment, or a dedicated long-lived read-only token. Both are backend changes.
+```text
+# 1. sign in normally; the response has "accessToken" (valid for 15 minutes)
+POST /api/v1/account/login
+     {"username": "<demo user>", "password": "<password>"}
+
+# 2. use it once to create the API token
+POST /api/v1/account/api-tokens         Authorization: Bearer <accessToken>
+     {"name": "Claude Desktop", "expiresInDays": 30}
+```
+
+The second response has an `accessToken`: **that** is the value for `PROPERTYMASTER_API_TOKEN`. It is shown once and
+the API does not keep it, so copy it straight into `.env`. To list your tokens use `GET /api/v1/account/api-tokens`;
+to revoke one use `DELETE /api/v1/account/api-tokens/{id}` (with a normal sign-in token). Read-only API tokens need a
+PropertyMaster version that includes them (`docs/api-tokens.md` in the backend repository).
+
+If your PropertyMaster does not have them yet, you can paste the ordinary sign-in `accessToken` from step 1 instead,
+but it **expires after 15 minutes** (`Jwt:AccessTokenMinutes`): every tool then answers
+`Token expired or invalid, issue a new one`, and you have to put a fresh token in `.env` and restart the MCP client.
+
+At startup this server reads the token's `exp` claim (it only decodes it, and reads no other claim) and writes either
+`The API token expires in about N minute(s)` or `The API token has EXPIRED` to its log. If the token has already
+expired it also tells the AI model, so the assistant can say "the token expired" instead of reporting a vague
+failure. In Claude Desktop the log is under `%APPDATA%\Claude\logs\`. This server does not log in or refresh tokens
+by itself.
 
 ## Connect to Claude Desktop
 
