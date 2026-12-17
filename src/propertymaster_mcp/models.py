@@ -20,6 +20,45 @@ def _day(value: Any) -> str | None:
     return value[:10] if isinstance(value, str) and len(value) >= 10 else None
 
 
+class PropertySummary(BaseModel):
+    property_id: int
+    name: str | None
+    property_code: str | None
+    active: bool
+    active_room_count: int | None
+
+    @classmethod
+    def from_api(cls, raw: Any) -> "PropertySummary":
+        d = _lower_keys(raw)
+        rooms = d.get("rooms")
+        return cls(
+            property_id=d["id"],
+            name=d.get("name"),
+            property_code=d.get("propertycode"),
+            active=bool(d.get("active")),
+            active_room_count=(
+                sum(1 for r in rooms if _lower_keys(r).get("active")) if isinstance(rooms, list) else None
+            ),
+        )
+
+
+class PropertiesResult(BaseModel):
+    count: int
+    properties: list[PropertySummary]
+
+    @classmethod
+    def from_api(cls, payload: Any) -> "PropertiesResult":
+        results = _lower_keys(payload).get("results")
+        if not isinstance(results, list):
+            raise ToolError("PropertyMaster API returned an unexpected response")
+        try:
+            # Deleted properties are not useful to an assistant; the API should not send them, but be safe.
+            properties = [PropertySummary.from_api(r) for r in results if not _lower_keys(r).get("isdeleted")]
+        except (KeyError, ValueError):
+            raise ToolError("PropertyMaster API returned an unexpected response") from None
+        return cls(count=len(properties), properties=properties)
+
+
 class BookingSummary(BaseModel):
     booking_id: str | None
     room: str | None
