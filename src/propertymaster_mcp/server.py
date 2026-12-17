@@ -7,7 +7,7 @@ from mcp.server.mcpserver import MCPServer
 
 from propertymaster_mcp.client import PropertyMasterClient
 from propertymaster_mcp.config import ConfigError, Settings, load_settings
-from propertymaster_mcp.tools import bookings, search
+from propertymaster_mcp.tools import availability, bookings, search
 
 INSTRUCTIONS = "Read-only access to PropertyMaster. No tool can create, change or delete anything."
 
@@ -17,6 +17,7 @@ def build_server(settings: Settings, client: PropertyMasterClient | None = None)
     server = MCPServer("propertymaster", instructions=INSTRUCTIONS)
     client = client or PropertyMasterClient(settings)
     search.register(server, client)
+    availability.register(server, client)
     bookings.register(server, client)
     return server
 

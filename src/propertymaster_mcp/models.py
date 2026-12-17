@@ -59,6 +59,51 @@ class PropertiesResult(BaseModel):
         return cls(count=len(properties), properties=properties)
 
 
+class AvailableRoom(BaseModel):
+    code: str
+    name: str | None
+    type: str | None
+    capacity: int | None
+    price_per_night: float | None
+
+    @classmethod
+    def from_api(cls, raw: Any) -> "AvailableRoom":
+        d = _lower_keys(raw)
+        return cls(
+            code=d["roomcode"],
+            name=d.get("roomname"),
+            type=d.get("roomtype"),
+            capacity=d.get("capacity"),
+            price_per_night=d.get("pricepernight"),
+        )
+
+
+class AvailabilityResult(BaseModel):
+    property_id: int
+    check_in: str
+    check_out: str
+    nights: int
+    available_count: int
+    rooms: list[AvailableRoom]
+
+    @classmethod
+    def from_api(cls, payload: Any, property_id: int, check_in: str, check_out: str, nights: int) -> "AvailabilityResult":
+        if not isinstance(payload, list):
+            raise ToolError("PropertyMaster API returned an unexpected response")
+        try:
+            rooms = [AvailableRoom.from_api(r) for r in payload]
+        except (KeyError, ValueError):
+            raise ToolError("PropertyMaster API returned an unexpected response") from None
+        return cls(
+            property_id=property_id,
+            check_in=check_in,
+            check_out=check_out,
+            nights=nights,
+            available_count=len(rooms),
+            rooms=rooms,
+        )
+
+
 class BookingSummary(BaseModel):
     booking_id: str | None
     room: str | None
