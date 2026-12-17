@@ -7,16 +7,16 @@ from mcp.server.mcpserver import MCPServer
 
 from propertymaster_mcp.client import PropertyMasterClient
 from propertymaster_mcp.config import ConfigError, Settings, load_settings
+from propertymaster_mcp.tools import bookings
 
-INSTRUCTIONS = (
-    "Read-only access to PropertyMaster. No tool can create, change or delete anything."
-)
+INSTRUCTIONS = "Read-only access to PropertyMaster. No tool can create, change or delete anything."
 
 
-def build_server(settings: Settings) -> MCPServer:
-    """Create the server and register the tools. Tools are added in later steps."""
+def build_server(settings: Settings, client: PropertyMasterClient | None = None) -> MCPServer:
+    """Create the server and register every tool. Tests pass their own client."""
     server = MCPServer("propertymaster", instructions=INSTRUCTIONS)
-    client = PropertyMasterClient(settings)  # noqa: F841  (passed to each tool module as they are added)
+    client = client or PropertyMasterClient(settings)
+    bookings.register(server, client)
     return server
 
 

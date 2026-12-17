@@ -3,6 +3,7 @@ import respx
 
 from propertymaster_mcp.client import PropertyMasterClient
 from propertymaster_mcp.config import load_settings
+from propertymaster_mcp.server import build_server
 
 # Obviously fake values, used only in tests. No test touches the network.
 FAKE_TOKEN = "fake-test-token-not-a-real-jwt"
@@ -22,8 +23,18 @@ def api():
 
 
 @pytest.fixture
-async def client(api):
-    settings = load_settings({"PROPERTYMASTER_API_TOKEN": FAKE_TOKEN, "PROPERTYMASTER_BASE_URL": BASE_URL})
+def settings():
+    return load_settings({"PROPERTYMASTER_API_TOKEN": FAKE_TOKEN, "PROPERTYMASTER_BASE_URL": BASE_URL})
+
+
+@pytest.fixture
+async def client(api, settings):
     c = PropertyMasterClient(settings, retry_delay=0)  # no waiting between attempts in tests
     yield c
     await c.aclose()
+
+
+@pytest.fixture
+def server(settings, client):
+    """The real MCP server with every tool registered, backed by the mocked-HTTP client."""
+    return build_server(settings, client)

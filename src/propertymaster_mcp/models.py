@@ -1,1 +1,72 @@
-"""Trimmed output models returned by the tools (added per tool in later steps)."""
+"""Trimmed output models returned by the tools.
+
+Each model lists only the fields we choose to expose. Everything else the API sends (guest ids,
+staff ids, special requests, cancellation reasons, ...) is dropped here, so it can never reach the model.
+"""
+
+from typing import Any
+
+from mcp.server.mcpserver.exceptions import ToolError
+from pydantic import BaseModel
+
+
+def _lower_keys(raw: Any) -> dict[str, Any]:
+    """The API sends camelCase keys; match them case-insensitively so a casing change cannot break us."""
+    return {str(k).lower(): v for k, v in raw.items()} if isinstance(raw, dict) else {}
+
+
+def _day(value: Any) -> str | None:
+    """'2030-01-10T00:00:00Z' -> '2030-01-10'."""
+    return value[:10] if isinstance(value, str) and len(value) >= 10 else None
+
+
+class BookingSummary(BaseModel):
+    booking_id: str | None
+    room: str | None
+    check_in: str | None
+    check_out: str | None
+    guests: int | None
+    total_price: float | None
+    status: str  # "confirmed" or "cancelled"
+    confirmed: bool
+
+    @classmethod
+    def from_api(cls, raw: Any) -> "BookingSummary":
+        d = _lower_keys(raw)
+        booking_id = d.get("bookingid") or d.get("_id")
+        return cls(
+            booking_id=str(booking_id) if booking_id is not None else None,
+            room=d.get("roomnumber"),
+            check_in=_day(d.get("checkindate")),
+            check_out=_day(d.get("checkoutdate")),
+            guests=d.get("numberofguests"),
+            total_price=d.get("totalprice"),
+            # The API documents that older bookings have no status and count as confirmed.
+            status=d.get("status") or "confirmed",
+            confirmed=bool(d.get("isconfirmed")),
+        )
+
+
+class BookingsResult(BaseModel):
+    total_count: int  # all bookings matching the filters, across every page
+    page: int
+    page_size: int
+    returned: int  # how many are in `bookings` on this page
+    bookings: list[BookingSummary]
+
+    @classmethod
+    def from_api(cls, payload: Any, page: int, page_size: int) -> "BookingsResult":
+        body = _lower_keys(payload)
+        results = body.get("results")
+        if not isinstance(results, list):
+            raise ToolError("PropertyMaster API returned an unexpected response")
+        # Never return more than the caller asked for, whatever the API sent.
+        bookings = [BookingSummary.from_api(r) for r in results[:page_size]]
+        total = body.get("totalrowcount")
+        return cls(
+            total_count=total if isinstance(total, int) else len(results),
+            page=page,
+            page_size=page_size,
+            returned=len(bookings),
+            bookings=bookings,
+        )
