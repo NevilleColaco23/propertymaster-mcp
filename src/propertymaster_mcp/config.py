@@ -2,6 +2,7 @@
 
 import os
 from collections.abc import Mapping
+from pathlib import Path
 
 from dotenv import load_dotenv
 from pydantic import BaseModel, ConfigDict, SecretStr
@@ -32,7 +33,9 @@ def load_settings(environ: Mapping[str, str] | None = None) -> Settings:
     Tests pass their own mapping so they never touch the real environment.
     """
     if environ is None:
-        load_dotenv()
+        # Explicitly the working directory (which `uv --directory <path>` sets), not a search of parent folders.
+        # A missing file is ignored. override=False (the default) keeps real environment variables on top.
+        load_dotenv(Path.cwd() / ".env")
         environ = os.environ
 
     token = environ.get(TOKEN_ENV, "").strip()
