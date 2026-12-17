@@ -109,6 +109,9 @@ uv run mcp dev dev_server.py       # opens the MCP Inspector (needs Node.js) to 
 uv run propertymaster-mcp          # runs the server on stdio, as Claude Desktop does
 ```
 
+The first `mcp dev` run downloads the Inspector through `npx`, so it needs Node.js and network access. It prints a
+local URL (port 6274) with a one-time token; open it, connect, and the three tools are listed.
+
 `dev_server.py` exists only because `mcp dev` needs a module-level server object; the real entry point is
 `propertymaster_mcp.server:main`. VS Code launch and test settings are in `.vscode/`.
 
