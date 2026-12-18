@@ -117,3 +117,10 @@ async def test_token_never_appears_in_logs(api, client, token, caplog):
 async def test_client_exposes_get_only(client):
     for name in ("post", "put", "patch", "delete", "request"):
         assert not hasattr(client, name)
+
+
+async def test_a_web_page_answer_logs_a_hint_about_the_base_url(api, client, caplog):
+    api.get("/x").respond(200, text="<!doctype html><html></html>")
+    with pytest.raises(ToolError, match=MSG_UNAVAILABLE):
+        await client.get("/x")
+    assert "PROPERTYMASTER_BASE_URL" in caplog.text

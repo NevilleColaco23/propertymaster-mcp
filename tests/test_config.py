@@ -77,3 +77,8 @@ def test_no_env_file_and_no_variable_fails_fast(tmp_path, monkeypatch):
 
     with pytest.raises(ConfigError):
         load_settings()
+
+
+def test_default_base_url_is_the_api_host_not_the_web_app():
+    # The web app answers every path with its HTML page, so no tool could work against it.
+    assert DEFAULT_BASE_URL == "https://propertymaster-api.azurewebsites.net"

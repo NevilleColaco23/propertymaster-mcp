@@ -57,7 +57,7 @@ copy .env.example .env                    # then edit .env
 | Variable | Required | Meaning |
 | --- | --- | --- |
 | `PROPERTYMASTER_API_TOKEN` | **yes** | A JWT for a PropertyMaster user. The server refuses to start without it. |
-| `PROPERTYMASTER_BASE_URL` | no | Defaults to `https://www.propertymasterpro.com.de`. |
+| `PROPERTYMASTER_BASE_URL` | no | Defaults to `https://propertymaster-api.azurewebsites.net` (the API, not the web app at `www.propertymasterpro.com.de`). |
 
 They can be set as real environment variables or in a `.env` file in the folder the server runs from. Real
 environment variables win over `.env`. `.env` is git-ignored.

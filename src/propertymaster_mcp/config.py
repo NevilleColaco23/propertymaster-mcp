@@ -10,7 +10,8 @@ from pathlib import Path
 from dotenv import load_dotenv
 from pydantic import BaseModel, ConfigDict, SecretStr
 
-DEFAULT_BASE_URL = "https://www.propertymasterpro.com.de"
+# The API host. www.propertymasterpro.com.de is only the web app: it answers every path with its HTML page.
+DEFAULT_BASE_URL = "https://propertymaster-api.azurewebsites.net"
 TOKEN_ENV = "PROPERTYMASTER_API_TOKEN"
 BASE_URL_ENV = "PROPERTYMASTER_BASE_URL"
 

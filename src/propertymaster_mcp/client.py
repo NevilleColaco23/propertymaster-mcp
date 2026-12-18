@@ -82,6 +82,8 @@ class PropertyMasterClient:
         try:
             return response.json()
         except ValueError:
+            # Typically a web page: the base URL points at the website instead of the API.
+            logger.warning("The response was not JSON. Check that PROPERTYMASTER_BASE_URL is the API, not the web app.")
             raise ToolError(MSG_UNAVAILABLE) from None
 
     def _api_message(self, response: httpx.Response) -> str:
