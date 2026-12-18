@@ -73,9 +73,9 @@ any HTTP client, and replace the placeholders):
 POST /api/v1/account/login
      {"username": "<demo user>", "password": "<password>"}
 
-# 2. use it once to create the API token
+# 2. use it once to create the API token (it asks for the password again; system admins cannot create one)
 POST /api/v1/account/api-tokens         Authorization: Bearer <accessToken>
-     {"name": "Claude Desktop", "expiresInDays": 30}
+     {"name": "Claude Desktop", "password": "<password>", "expiresInDays": 30}
 ```
 
 The second response has an `accessToken`: **that** is the value for `PROPERTYMASTER_API_TOKEN`. It is shown once and
